@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Memory Match – Simulador de Sol’s RNG</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ln:#bdbdbd;--ln2:#7d7d7d;--tx:#fff;--mut:#9a9a9a;--g1:#4aa650;--g2:#2c7a33}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#050505;color:var(--tx);font-family:"Exo 2",system-ui,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:12px}
+.frame{border:2px solid var(--ln);border-radius:6px;background:#000;box-shadow:0 0 0 3px #000,0 0 0 4px #666}
+.title{text-align:center;font-weight:800;font-size:clamp(22px,5vw,32px);padding:8px;border-bottom:2px solid var(--ln);letter-spacing:.04em}
+.body{display:grid;grid-template-columns:150px 1fr;gap:8px;padding:8px}
+.side{border:2px solid var(--ln);border-radius:4px;display:flex;flex-direction:column;align-items:center;padding:20px 6px;min-height:200px}
+.big{font-size:56px;font-weight:800;line-height:1;background:linear-gradient(#fff,#8d8d8d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big.m{font-size:40px}
+.lbl{font-size:11px;font-weight:700;color:#ddd;margin-top:4px;letter-spacing:.05em}
+.side hr{width:92%;border:0;border-top:2px solid var(--ln);margin:16px 0}
+#msg{margin-top:auto;text-align:center;font-weight:700;font-size:13px;color:#8be9a0;min-height:34px}
+#msg.bad{color:#ff8a8a}
+.grid{border:2px solid var(--ln);border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.card{position:relative;aspect-ratio:1;container-type:inline-size;border:2px solid var(--ln2);border-radius:5px;background:linear-gradient(135deg,#202020 0 50%,#171717 50% 100%);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;color:var(--tx);overflow:hidden;font-family:inherit}
+.card:hover{border-color:#fff}
+.card:focus-visible{outline:2px solid #8be9a0;outline-offset:2px}
+.star{width:44%;filter:drop-shadow(0 0 5px rgba(255,255,255,.55))}
+.ico{font-size:46cqw;line-height:1;display:flex;align-items:center;justify-content:center;width:100%}
+.ico img{width:62%;height:auto;object-fit:contain}
+.nm{position:absolute;bottom:3px;left:2px;right:2px;font-size:11cqw;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.open,.card.ed{background:linear-gradient(135deg,#2c2c2c,#1b1b1b);border-color:#fff}
+.card.open .ico,.card.ed .ico{margin-top:-8cqw}
+.card.done{background:linear-gradient(160deg,var(--g1),var(--g2));border-color:#6cc572;cursor:default}
+.card.done .ico{position:absolute;top:10%;left:0;opacity:.4;font-size:40cqw}
+.chk{width:56%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#b4f7c6,#6fd88b);box-shadow:0 0 12px rgba(190,255,205,.7);display:flex;align-items:center;justify-content:center;margin-top:-4%}
+.chk svg{width:72%}
+.rw{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:13cqw;font-weight:800;color:#e4ffe8}
+.ix{position:absolute;top:3px;left:5px;font-style:normal;font-size:10cqw;color:var(--mut)}
+.plus{font-size:30cqw;color:#555}
+.tools{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;border:2px solid var(--ln2);border-radius:5px;overflow:hidden}
+button.b,.seg button{font:inherit;font-weight:700;font-size:14px;color:var(--tx);background:#161616;border:0;padding:8px 14px;cursor:pointer}
+button.b{border:2px solid var(--ln2);border-radius:5px}
+.seg button.on{background:#fff;color:#000}
+button.b:hover{border-color:#fff}
+.tools label{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px}
+input{font:inherit;color:var(--tx);background:#111;border:2px solid var(--ln2);border-radius:5px;padding:6px 8px;min-width:0}
+input:focus-visible{outline:2px solid #8be9a0}
+#chIn{width:64px}
+#ed{display:none;margin-top:14px}
+#ed.show{display:block}
+.hint{font-size:14px;color:var(--mut);margin:0 0 10px;max-width:62ch;line-height:1.5}
+.row{display:grid;grid-template-columns:48px 1fr 64px 72px auto auto auto;gap:6px;align-items:center;padding:6px;border:2px solid #2a2a2a;border-radius:5px;margin-bottom:6px}
+.row.sel{border-color:#8be9a0;background:#0d1a10}
+.pv{width:48px;height:48px;border:2px solid var(--ln2);border-radius:5px;background:#1b1b1b;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;padding:0;color:var(--tx)}
+.pv img{width:80%;height:80%;object-fit:contain}
+.cnt{font-size:13px;color:var(--mut);min-width:26px}
+.up{font-size:13px;border:2px solid var(--ln2);border-radius:5px;padding:6px 8px;cursor:pointer}
+.row .x{background:none;border:0;color:#ff8a8a;font-size:18px;cursor:pointer}
+.warn{color:#ffd37a;font-size:13px;margin:6px 0}
+@media(max-width:560px){
+ .body{grid-template-columns:1fr}
+ .side{flex-direction:row;justify-content:space-around;align-items:center;min-height:0;padding:10px}
+ .side hr{width:0;height:50px;border-top:0;border-left:2px solid var(--ln);margin:0}
+ .big{font-size:38px}.big.m{font-size:30px}
+ #msg{display:none}
+ .row{grid-template-columns:48px 1fr 56px 64px;}
+ .grid{gap:5px;padding:5px}
+}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="frame">
+  <div class="title">Memory Match</div>
+  <div class="body">
+   <div class="side">
+    <div class="big" id="ch">10</div><div class="lbl">CHANCES</div>
+    <hr>
+    <div class="big m" id="mt">0/10</div><div class="lbl">MATCHED</div>
+    <div id="msg"></div>
+   </div>
+   <div class="grid" id="grid"></div>
+  </div>
+ </div>
+
+ <div class="tools">
+  <div class="seg"><button id="bPlay" class="on">Jugar</button><button id="bEdit">Editar casillas</button></div>
+  <button class="b" id="bReset">Reiniciar</button>
+  <label>Oportunidades <input id="chIn" type="number" min="1" max="99" value="10"></label>
+ </div>
+
+ <div id="ed">
+  <p class="hint">Toca un ítem de la lista para elegirlo como pincel y luego toca las casillas del tablero para colocarlo. Cada ítem debe estar en 2 casillas para formar una pareja.</p>
+  <div id="rows"></div>
+  <div class="tools">
+   <button class="b" id="bAdd">Agregar ítem</button>
+   <button class="b" id="bShuf">Mezclar posiciones</button>
+   <button class="b" id="bAuto">Parejas automáticas</button>
+   <button class="b" id="bClear">Vaciar tablero</button>
+  </div>
+  <div class="warn" id="warn"></div>
+ </div>
+</div>
+
+<script>
+const KEY="mm_sols_v1";
+const DEF=[["Poción de suerte","🧪","x5"],["Engranaje","⚙️","x3"],["Estrella","⭐","x2"],["Gema","💎","x10"],["Moneda","🪙","x25"],["Llave","🔑","x1"],["Corona","👑","x50"],["Corazón","❤️","x4"],["Bomba","💣","x2"],["Trébol","🍀","x7"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function fresh(){const items=DEF.map((d,i)=>({id:i,name:d[0],icon:d[1],img:"",reward:d[2]}));const ids=items.map(i=>i.id);return{items,cells:shuf(ids.concat(ids)),chances:10,next:10}}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.items||!S.cells||S.cells.length!==20)S=fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+let mode="play",sel=[],matched=new Set(),chances=S.chances,lock=false,brush=null,over=false;
+const item=id=>S.items.find(i=>i.id===id);
+const ico=it=>it?(it.img?`<img src="${esc(it.img)}" alt="">`:`<span>${esc(it.icon)}</span>`):"";
+const STAR='<svg class="star" viewBox="0 0 100 100"><path d="M50 0 61 39 100 50 61 61 50 100 39 61 0 50 39 39Z" fill="#fff"/></svg>';
+const CHK='<div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+
+function total(){const c={};S.cells.forEach(x=>{if(x!=null)c[x]=(c[x]||0)+1});return Object.values(c).reduce((a,n)=>a+Math.floor(n/2),0)}
+
+function renderGrid(){
+ $("grid").innerHTML=S.cells.map((id,i)=>{
+  const it=item(id);let cls="card",inner=STAR;
+  if(mode==="edit"){cls+=" ed";inner=it?`<i class="ix">${i+1}</i><div class="ico">${ico(it)}</div><div class="nm">${esc(it.name)}</div>`:`<i class="ix">${i+1}</i><span class="plus">+</span>`;if(!it)cls="card"}
+  else if(matched.has(i)){cls+=" done";inner=`<div class="ico">${ico(it)}</div>${CHK}<div class="rw">${esc(it.reward)}</div>`}
+  else if(sel.includes(i)||over){if(it){cls+=" open";inner=`<div class="ico">${ico(it)}</div><div class="nm">${esc(it.name)}</div>`}}
+  return `<button class="${cls}" data-i="${i}" aria-label="Casilla ${i+1}">${inner}</button>`}).join("");
+ const t=total();
+ $("ch").textContent=chances;
+ $("mt").textContent=(matched.size/2)+"/"+t;
+}
+function renderRows(){
+ const cnt={};S.cells.forEach(x=>{if(x!=null)cnt[x]=(cnt[x]||0)+1});
+ $("rows").innerHTML=S.items.map(it=>`<div class="row${brush===it.id?" sel":""}" data-id="${it.id}">
+  <button class="pv" data-act="brush" title="Usar como pincel">${ico(it)}</button>
+  <input data-f="name" value="${esc(it.name)}" placeholder="Nombre" aria-label="Nombre">
+  <input data-f="icon" value="${esc(it.icon)}" maxlength="4" placeholder="😀" aria-label="Emoji">
+  <input data-f="reward" value="${esc(it.reward)}" maxlength="8" placeholder="x5" aria-label="Premio">
+  <span class="cnt">×${cnt[it.id]||0}</span>
+  <label class="up">Imagen<input type="file" accept="image/*" hidden></label>
+  <button class="x" data-act="del" title="Quitar ítem" aria-label="Quitar ítem">✕</button></div>`).join("");
+ const bad=S.items.filter(it=>(cnt[it.id]||0)%2===1).length;
+ $("warn").textContent=bad?`Hay ${bad} ítem(s) con una cantidad impar de casillas; la última no tendrá pareja.`:"";
+}
+function render(){renderGrid();if(mode==="edit")renderRows();
+ const m=$("msg");m.className="";
+ if(over){m.textContent="Sin oportunidades";m.className="bad"}
+ else if(total()>0&&matched.size/2===total())m.textContent="¡Todas las parejas!";
+ else m.textContent="";
+}
+function reset(){sel=[];matched=new Set();chances=S.chances;lock=false;over=false;render()}
+
+$("grid").addEventListener("click",e=>{
+ const b=e.target.closest(".card");if(!b)return;const i=+b.dataset.i;
+ if(mode==="edit"){if(brush!=null){S.cells[i]=brush;save();render()}return}
+ if(lock||over||matched.has(i)||sel.includes(i)||S.cells[i]==null)return;
+ sel.push(i);
+ if(sel.length<2){renderGrid();return}
+ const [a,c]=sel;
+ if(S.cells[a]===S.cells[c]){matched.add(a);matched.add(c);sel=[];render();return}
+ chances--;lock=true;renderGrid();
+ setTimeout(()=>{sel=[];lock=false;if(chances<=0)over=true;render()},800);
+});
+
+function setMode(m){mode=m;$("bPlay").classList.toggle("on",m==="play");$("bEdit").classList.toggle("on",m==="edit");$("ed").classList.toggle("show",m==="edit");if(m==="edit"&&brush==null&&S.items.length)brush=S.items[0].id;reset()}
+$("bPlay").onclick=()=>setMode("play");
+$("bEdit").onclick=()=>setMode("edit");
+$("bReset").onclick=()=>reset();
+$("chIn").value=S.chances;
+$("chIn").oninput=e=>{const v=Math.max(1,Math.min(99,+e.target.value||1));S.chances=v;save();if(mode==="play"&&!matched.size&&!sel.length){chances=v;render()}};
+
+$("rows").addEventListener("input",e=>{
+ const r=e.target.closest(".row"),f=e.target.dataset.f;if(!r||!f)return;
+ const it=item(+r.dataset.id);it[f]=e.target.value;
+ if(f!=="reward")r.querySelector(".pv").innerHTML=ico(it);
+ save();renderGrid();
+});
+$("rows").addEventListener("click",e=>{
+ const r=e.target.closest(".row"),a=e.target.dataset.act||(e.target.closest("[data-act]")||{dataset:{}}).dataset.act;if(!r||!a)return;
+ const id=+r.dataset.id;
+ if(a==="brush"){brush=id;renderRows()}
+ if(a==="del"){S.items=S.items.filter(i=>i.id!==id);S.cells=S.cells.map(c=>c===id?null:c);if(brush===id)brush=S.items.length?S.items[0].id:null;save();render()}
+});
+$("rows").addEventListener("change",e=>{
+ if(e.target.type!=="file"||!e.target.files[0])return;
+ const it=item(+e.target.closest(".row").dataset.id),rd=new FileReader();
+ rd.onload=()=>{const im=new Image();im.onload=()=>{const s=96,c=document.createElement("canvas");c.width=c.height=s;const x=c.getContext("2d"),k=Math.min(s/im.width,s/im.height);x.drawImage(im,(s-im.width*k)/2,(s-im.height*k)/2,im.width*k,im.height*k);it.img=c.toDataURL("image/png");save();render()};im.src=rd.result};
+ rd.readAsDataURL(e.target.files[0]);
+});
+$("bAdd").onclick=()=>{const id=S.next++;S.items.push({id,name:"Nuevo ítem",icon:"❓",img:"",reward:"x1"});brush=id;save();render()};
+$("bShuf").onclick=()=>{S.cells=shuf(S.cells);save();render()};
+$("bAuto").onclick=()=>{const ids=S.items.slice(0,10).map(i=>i.id);S.cells=shuf(ids.concat(ids));while(S.cells.length<20)S.cells.push(null);save();render()};
+$("bClear").onclick=()=>{S.cells=S.cells.map(()=>null);save();render()};
+
+render();
+</script>
+</body>
+</html>
